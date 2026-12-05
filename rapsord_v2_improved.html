@@ -390,6 +390,17 @@ textarea{min-height:84px}
 .actions-menu button{display:block;width:100%;text-align:left;padding:10px 14px;background:#fff;border:none;border-bottom:1px solid #eee;font:inherit;font-size:14px;color:#161616;cursor:pointer}
 .actions-menu button:last-child{border-bottom:none}
 .actions-menu button:hover{background:#f5f5fe;color:#000091}
+
+/* Sélecteur « Télécharger Word » */
+#wmover{display:none;position:fixed;inset:0;background:rgba(22,22,22,.55);z-index:9998;align-items:center;justify-content:center}
+#wmover.on{display:flex}
+#wdlg{background:#fff;border-radius:6px;padding:24px 26px;width:min(520px,92vw);max-height:90vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,18,.35)}
+#wdlg h3{font-size:18px;font-weight:700;color:#161616;margin-bottom:6px}
+#wlist .mdlg-btn{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;margin-bottom:6px;background:#fff;border:1px solid #ddd;border-radius:4px;cursor:pointer;font:inherit;font-size:14px;color:#161616;padding:11px 14px}
+#wlist .mdlg-btn:hover{background:#f5f5fe;border-color:#000091;color:#000091}
+#wmsg{min-height:20px;margin:10px 0 2px;font-size:13.5px;color:#3a3a3a}
+#wmsg.ok{color:#18753c;font-weight:600}
+#wmsg.err{color:#ce0500;font-weight:600}
 </style>
 </head>
 <body>
@@ -431,7 +442,7 @@ textarea{min-height:84px}
       <button onclick="forceSave();closeRdMenu()">☁ Enregistrer Firebase</button>
       <button onclick="importJSON();closeRdMenu()">⤒ Charger JSON local</button>
       <button onclick="exportJSON();closeRdMenu()">⤓ JSON local</button>
-      <button onclick="window.parent&&window.parent.postMessage({type:'rapsord_generate_docx'},'*');closeRdMenu()">📄 Télécharger Word</button>
+      <button onclick="openWordChooser();closeRdMenu()">📄 Télécharger Word</button>
       <button onclick="window.print();closeRdMenu()">⎙ Imprimer</button>
     </div>
   </div>
@@ -604,7 +615,7 @@ if(window.parent && window.parent !== window){
     <div class="ctitle">Principales caractéristiques — Codes normatifs</div>
     <div style="margin-bottom:10px;font-size:12px;color:var(--txt2)">Tableau des codes (Titre I Suite 2) — remplir les codes par ouvrage.</div>
     <table class="tbl" id="codes-tbl">
-      <thead><tr><th style="width:80px">Ouvrage</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th></tr></thead>
+      <thead><tr><th style="width:80px">Ouvrage</th><th>1</th><th>2</th><th>3</th><th>3'</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>8'</th><th>9</th><th>10</th></tr></thead>
       <tbody id="codes-body"></tbody>
     </table>
     <button class="add-btn" onclick="addCode()">+ Ajouter un ouvrage</button>
@@ -704,6 +715,7 @@ if(window.parent && window.parent !== window){
         </div>
       </div>
       <div class="f"><label>Niveau de protection sismique</label><input type="text" id="sism_prec" placeholder="Sans objet" oninput="save()"></div>
+      <div class="f"><label>Précisions réglementaires ou contractuelles (sismique)</label><input type="text" id="sism_reg" placeholder="Sans objet" oninput="save()"></div>
       <div class="f">
         <label>Site en milieu agressif</label>
         <div class="rg">
@@ -819,6 +831,7 @@ if(window.parent && window.parent !== window){
         </div>
       </div>
       <div class="f"><label>Précisions sur le risque</label><textarea id="inond_ss_prec" rows="2" oninput="save()"></textarea></div>
+      <div class="f"><label>Si oui, solution apportée (étanchéité, drainage, cuvelage…)</label><textarea id="etan_sol" rows="2" oninput="save()"></textarea></div>
       <div class="f"><label>Solution verticale</label><textarea id="etan_vert" rows="2" oninput="save()"></textarea></div>
       <div class="f"><label>Solution horizontale</label><textarea id="etan_horiz" rows="2" oninput="save()"></textarea></div>
     </div>
@@ -837,6 +850,7 @@ if(window.parent && window.parent !== window){
   </div>
   <div class="card">
     <div class="ctitle">Dallages sur terre-pleins intérieurs</div>
+    <div class="f" style="margin-bottom:12px"><label>Description générale</label><textarea id="dall_desc" rows="2" placeholder="Sans objet" oninput="save()"></textarea></div>
     <div class="fg">
       <div class="f">
         <label>Charges réparties</label>
@@ -855,6 +869,11 @@ if(window.parent && window.parent !== window){
       </div>
       <div class="f"><label>Valeur charges ponctuelles</label><input type="text" id="dall_ponc_val" placeholder="Sans objet" oninput="save()"></div>
       <div class="f"><label>Tassement limite défini contractuellement</label><input type="text" id="tassement" placeholder="Sans objet" oninput="save()"></div>
+      <div class="f"><label>Autres charges</label><div class="rg"><label class="ro" onclick="setR('dall_autres','OUI',this)"><input type="radio" name="dall_autres"> OUI</label><label class="ro" onclick="setR('dall_autres','NON',this)"><input type="radio" name="dall_autres"> NON</label></div></div>
+      <div class="f"><label>Si oui, préciser la nature</label><input type="text" id="dall_autres_nat" placeholder="Sans objet" oninput="save()"></div>
+      <div class="f"><label>Sensibilité éventuelle du remblai d'apport</label><div class="rg"><label class="ro" onclick="setR('dall_remb_sens','OUI',this)"><input type="radio" name="dall_remb_sens"> OUI</label><label class="ro" onclick="setR('dall_remb_sens','NON',this)"><input type="radio" name="dall_remb_sens"> NON</label></div></div>
+      <div class="f"><label>Épaisseur maximum du remblai d'apport</label><input type="text" id="dall_remb_ep" placeholder="Sans objet" oninput="save()"></div>
+      <div class="f"><label>Homogénéité, nature et traitement du sol d'assise</label><input type="text" id="dall_homog" placeholder="Sans objet" oninput="save()"></div>
       <div class="f"><label>Nature du revêtement, fractionnement</label><input type="text" id="dall_rev" placeholder="Sans objet" oninput="save()"></div>
     </div>
   </div>
@@ -1090,6 +1109,13 @@ if(window.parent && window.parent !== window){
 
 <!-- sbar supprimé — toolbar en haut -->
 
+<div id="wmover" onclick="closeWordChooser(event)"><div id="wdlg">
+  <h3>Télécharger Word</h3>
+  <p style="font-size:13px;color:var(--txt2);margin-bottom:14px">Remplit la trame Socotec avec les données du dossier ; la mise en page n'est pas modifiée.</p>
+  <div id="wlist"></div><div id="wmsg"></div>
+  <button class="mdlg-btn" style="justify-content:center;margin-top:10px" onclick="closeWordChooser()">Fermer</button>
+</div></div>
+
 <div id="mover" onclick="closeMdlg(event)">
   <div id="mdlg">
     <h3>Gestion du dossier</h3>
@@ -1264,7 +1290,7 @@ function addCode(vals){
   const n=codeRows;
   const tbody=document.getElementById('codes-body');
   const tr=document.createElement('tr');
-  const cols=['1','2','3','4','5','6','7','8','9','10'];
+  const cols=['1','2','3','3b','4','5','6','7','8','8b','9','10'];
   tr.innerHTML=`<td><input type="text" id="code_name_${n}" value="${vals&&vals.name||'Ouvrage '+n}" oninput="save()" style="width:75px"></td>`+
     cols.map(c=>`<td><input type="text" id="code_${n}_${c}" value="${vals&&vals[c]||'.'}" oninput="save()" style="width:32px;text-align:center"></td>`).join('');
   tbody.appendChild(tr);
@@ -1467,6 +1493,12 @@ const FIELDS=[
   'rd6_D',
   'rd6_E',
   'rd6_fait_le',
+  'sism_reg',
+  'etan_sol',
+  'dall_desc',
+  'dall_autres_nat',
+  'dall_remb_ep',
+  'dall_homog',
 ];
 function collect(){
   FIELDS.forEach(id=>{const el=document.getElementById(id);if(el)D[id]=el.value;});
@@ -1478,7 +1510,7 @@ function collect(){
     const el=document.getElementById('code_name_'+i);
     if(!el)continue;
     const row={name:el.value};
-    ['1','2','3','4','5','6','7','8','9','10'].forEach(c=>{
+    ['1','2','3','3b','4','5','6','7','8','8b','9','10'].forEach(c=>{
       const ce=document.getElementById('code_'+i+'_'+c);if(ce)row[c]=ce.value;
     });
     D.codes.push(row);
@@ -1548,12 +1580,150 @@ function newDossier(){
   const sh=document.getElementById('sbar-hint');if(sh)sh.textContent='Nouveau dossier créé';
 }
 
-// ─── GENERATE WORD (instruction only) ────────────────────────────────────────
-function genDocx(){
-  collect();
-  const ref=D.ref||'dossier';
-  alert(`Pour générer le document Word "${ref}_RD0.docx" :\n\n1. Exportez le JSON (bouton Export JSON)\n2. Envoyez le JSON à votre administrateur pour génération automatique du .docx\n\nLa génération Word complète nécessite un serveur Python/Node (disponible sur demande).`);
+// ═══ GÉNÉRATION WORD ═══
+const WORD_SPEC={"RD0":{"file":"RD0_modele.docx","texts":{"ref":{"src":"ref"},"dossier":{"src":"dossier"},"ing_doss":{"src":"ing_doss"},"ing_chan":{"src":"ing_chan"},"date_doc":{"src":"date_rd0","fmt":"date"},"version_doc":{"src":"version"},"titre_op":{"src":"op_titre"},"titre_cover":{"src":"op_titre"},"cover2":{"src":"cover2","const":""},"moa":{"src":"moa"},"op_ref":{"src":"op_ref"},"op_desc":{"src":"op_desc"},"contractant":{"src":"contractant"},"sig_moa":{"src":"sig_moa"},"missions":{"src":"missions"},"date_debut":{"src":"date_debut","fmt":"date"},"archi":{"src":"archi","comp":"archi"},"be_sol":{"src":"be_sol"},"be_struct":{"src":"be_struct"},"be_autres":{"src":"be_autres"},"gros_oeuvre":{"src":"gros_oeuvre"},"code_1_name":{"src":"code_1_name","fb":"1","comp":"code_name"},"code_1_1":{"src":"code_1_1","fb":".","comp":"code_cell"},"code_1_2":{"src":"code_1_2","fb":".","comp":"code_cell"},"code_1_3":{"src":"code_1_3","fb":".","comp":"code_cell"},"code_1_3b":{"src":"code_1_3b","fb":".","comp":"code_cell"},"code_1_4":{"src":"code_1_4","fb":".","comp":"code_cell"},"code_1_5":{"src":"code_1_5","fb":".","comp":"code_cell"},"code_1_6":{"src":"code_1_6","fb":".","comp":"code_cell"},"code_1_7":{"src":"code_1_7","fb":".","comp":"code_cell"},"code_1_8":{"src":"code_1_8","fb":".","comp":"code_cell"},"code_1_8b":{"src":"code_1_8b","fb":".","comp":"code_cell"},"code_1_9":{"src":"code_1_9","fb":".","comp":"code_cell"},"code_1_10":{"src":"code_1_10","fb":".","comp":"code_cell"},"code_2_name":{"src":"code_2_name","fb":"2","comp":"code_name"},"code_2_1":{"src":"code_2_1","fb":".","comp":"code_cell"},"code_2_2":{"src":"code_2_2","fb":".","comp":"code_cell"},"code_2_3":{"src":"code_2_3","fb":".","comp":"code_cell"},"code_2_3b":{"src":"code_2_3b","fb":".","comp":"code_cell"},"code_2_4":{"src":"code_2_4","fb":".","comp":"code_cell"},"code_2_5":{"src":"code_2_5","fb":".","comp":"code_cell"},"code_2_6":{"src":"code_2_6","fb":".","comp":"code_cell"},"code_2_7":{"src":"code_2_7","fb":".","comp":"code_cell"},"code_2_8":{"src":"code_2_8","fb":".","comp":"code_cell"},"code_2_8b":{"src":"code_2_8b","fb":".","comp":"code_cell"},"code_2_9":{"src":"code_2_9","fb":".","comp":"code_cell"},"code_2_10":{"src":"code_2_10","fb":".","comp":"code_cell"},"code_3_name":{"src":"code_3_name","fb":"3","comp":"code_name"},"code_3_1":{"src":"code_3_1","fb":".","comp":"code_cell"},"code_3_2":{"src":"code_3_2","fb":".","comp":"code_cell"},"code_3_3":{"src":"code_3_3","fb":".","comp":"code_cell"},"code_3_3b":{"src":"code_3_3b","fb":".","comp":"code_cell"},"code_3_4":{"src":"code_3_4","fb":".","comp":"code_cell"},"code_3_5":{"src":"code_3_5","fb":".","comp":"code_cell"},"code_3_6":{"src":"code_3_6","fb":".","comp":"code_cell"},"code_3_7":{"src":"code_3_7","fb":".","comp":"code_cell"},"code_3_8":{"src":"code_3_8","fb":".","comp":"code_cell"},"code_3_8b":{"src":"code_3_8b","fb":".","comp":"code_cell"},"code_3_9":{"src":"code_3_9","fb":".","comp":"code_cell"},"code_3_10":{"src":"code_3_10","fb":".","comp":"code_cell"},"code_4_name":{"src":"code_4_name","fb":"4","comp":"code_name"},"code_4_1":{"src":"code_4_1","fb":".","comp":"code_cell"},"code_4_2":{"src":"code_4_2","fb":".","comp":"code_cell"},"code_4_3":{"src":"code_4_3","fb":".","comp":"code_cell"},"code_4_3b":{"src":"code_4_3b","fb":".","comp":"code_cell"},"code_4_4":{"src":"code_4_4","fb":".","comp":"code_cell"},"code_4_5":{"src":"code_4_5","fb":".","comp":"code_cell"},"code_4_6":{"src":"code_4_6","fb":".","comp":"code_cell"},"code_4_7":{"src":"code_4_7","fb":".","comp":"code_cell"},"code_4_8":{"src":"code_4_8","fb":".","comp":"code_cell"},"code_4_8b":{"src":"code_4_8b","fb":".","comp":"code_cell"},"code_4_9":{"src":"code_4_9","fb":".","comp":"code_cell"},"code_4_10":{"src":"code_4_10","fb":".","comp":"code_cell"},"code_5_name":{"src":"code_5_name","fb":"5","comp":"code_name"},"code_5_1":{"src":"code_5_1","fb":".","comp":"code_cell"},"code_5_2":{"src":"code_5_2","fb":".","comp":"code_cell"},"code_5_3":{"src":"code_5_3","fb":".","comp":"code_cell"},"code_5_3b":{"src":"code_5_3b","fb":".","comp":"code_cell"},"code_5_4":{"src":"code_5_4","fb":".","comp":"code_cell"},"code_5_5":{"src":"code_5_5","fb":".","comp":"code_cell"},"code_5_6":{"src":"code_5_6","fb":".","comp":"code_cell"},"code_5_7":{"src":"code_5_7","fb":".","comp":"code_cell"},"code_5_8":{"src":"code_5_8","fb":".","comp":"code_cell"},"code_5_8b":{"src":"code_5_8b","fb":".","comp":"code_cell"},"code_5_9":{"src":"code_5_9","fb":".","comp":"code_cell"},"code_5_10":{"src":"code_5_10","fb":".","comp":"code_cell"},"codes_comm":{"src":"codes_comm"},"bat_desc":{"src":"bat_desc"},"montant":{"src":"montant","fb":"…"},"montant_eqp":{"src":"montant_eqp","fb":"…"},"nature_eqp":{"src":"nature_eqp","fb":"/"},"date_trav":{"src":"date_trav"},"date_visite1":{"src":"date_visite1","fmt":"date"},"date_recep":{"src":"date_recep"},"comm_interv":{"src":"comm_interv"},"altitude":{"src":"altitude","comp":"alt"},"vent":{"src":"vent","comp":"vent"},"cat_terrain":{"src":"cat_terrain"},"reg_vent":{"src":"reg_vent"},"neige_val":{"src":"neige_val","comp":"neige"},"reg_neige":{"src":"reg_neige"},"inond_prec":{"src":"inond_prec"},"nappe_rc":{"src":"nappe_rc"},"nappe_ss":{"src":"nappe_ss"},"sism_prec":{"src":"sism_prec"},"sism_reg":{"src":"sism_reg"},"agr_none":{"src":"agr_none","comp":"agr_none"},"agr_prec":{"src":"agr_prec"},"sol_assise":{"src":"sol_assise"},"rgt_ref":{"src":"rgt_ref"},"fond_sol":{"src":"fond_sol"},"struct_vert":{"src":"struct_vert"},"fac_lourde":{"src":"fac_lourde"},"fac_oss":{"src":"fac_oss"},"fac_rmp":{"src":"fac_rmp"},"fac_surf":{"src":"fac_surf"},"planchers":{"src":"planchers"},"toiture":{"src":"toiture"},"inond_ss_prec":{"src":"inond_ss_prec"},"etan_sol":{"src":"etan_sol"},"etan_vert":{"src":"etan_vert"},"etan_horiz":{"src":"etan_horiz"},"imp_fac":{"src":"imp_fac"},"etan_toit":{"src":"etan_toit"},"couvert":{"src":"couvert"},"dall_desc":{"src":"dall_desc"},"dall_rep_val":{"src":"dall_rep_val"},"dall_ponc_val":{"src":"dall_ponc_val"},"dall_autres_nat":{"src":"dall_autres_nat"},"tassement":{"src":"tassement"},"dall_remb_ep":{"src":"dall_remb_ep"},"dall_homog":{"src":"dall_homog"},"dall_rev":{"src":"dall_rev"},"carrelage":{"src":"carrelage"},"points_att":{"src":"points_att"},"risques_prio":{"src":"risques_prio"},"reg_tech":{"src":"reg_tech"},"miss_autres":{"src":"miss_autres"},"nb_pages":{"src":"nb_pages"},"nb_ann":{"src":"nb_ann"},"rd_autres":{"src":"rd_autres"},"avis_titre":{"src":"avis","comp":"avis_titre"},"avis_prec":{"src":"avis_prec","fb":"(tenir en compte des différents points d'attention du TITRE IV)"},"spec_prec":{"src":"spec_prec"},"nb_visites":{"src":"nb_visites"},"nb_visites_sol":{"src":"nb_visites_sol"},"fait_a":{"src":"fait_a"},"fait_le_doc":{"src":"fait_le","fmt":"date"},"sig_ing":{"src":"sig_ing"},"dest_moa":{"src":"dest_moa"},"dest_ass":{"src":"dest_ass"},"dest_autre":{"src":"dest_autre"}},"checks":{"conc_conception":{"kind":"r","src":"conc","val":"Conception"},"conc_exec":{"kind":"r","src":"conc","val":"Conception + exécution"},"ctrl_dep_oui":{"kind":"r","src":"ctrl_dep","val":"OUI"},"ctrl_dep_non":{"kind":"r","src":"ctrl_dep","val":"NON"},"mc_sfs":{"kind":"mc","src":"Sols_Fondations_Structures"},"mc_env":{"kind":"mc","src":"Enveloppe"},"mc_etanch":{"kind":"comp","comp":"etanch_any"},"mc_toit":{"kind":"mc","src":"Étanchéité toitures"},"mc_stab":{"kind":"mc","src":"Stabilité"},"mc_fac":{"kind":"mc","src":"Étanchéité façades"},"mc_ss":{"kind":"mc","src":"Étanchéité sous-sols"},"hon_oui":{"kind":"r","src":"hon","val":"OUI"},"hon_non":{"kind":"r","src":"hon","val":"NON"},"eqp_oui":{"kind":"r","src":"eqp","val":"OUI"},"eqp_non":{"kind":"r","src":"eqp","val":"NON"},"cycl_oui":{"kind":"r","src":"cycl","val":"OUI"},"cycl_non":{"kind":"r","src":"cycl","val":"NON"},"neige_oui":{"kind":"r","src":"neige","val":"OUI"},"neige_non":{"kind":"r","src":"neige","val":"NON"},"inond_oui":{"kind":"r","src":"inond","val":"OUI"},"inond_non":{"kind":"r","src":"inond","val":"NON"},"sism_oui":{"kind":"r","src":"sism","val":"OUI"},"sism_non":{"kind":"r","src":"sism","val":"NON"},"agr_oui":{"kind":"r","src":"agr","val":"OUI"},"agr_non":{"kind":"r","src":"agr","val":"NON"},"be_sol_int_oui":{"kind":"r","src":"be_sol_int","val":"OUI"},"be_sol_int_non":{"kind":"r","src":"be_sol_int","val":"NON"},"rgt_oui":{"kind":"r","src":"rgt","val":"OUI"},"rgt_non":{"kind":"r","src":"rgt","val":"NON"},"inv_comp_oui":{"kind":"r","src":"inv_comp","val":"OUI"},"inv_comp_non":{"kind":"r","src":"inv_comp","val":"NON"},"adequ_fond_oui":{"kind":"r","src":"adequ_fond","val":"OUI"},"adequ_fond_non":{"kind":"r","src":"adequ_fond","val":"NON"},"rd1_rens_oui":{"kind":"r","src":"rd1_rens","val":"OUI"},"rd1_rens_non":{"kind":"r","src":"rd1_rens","val":"NON"},"fac_remp_oui":{"kind":"r","src":"fac_remp","val":"OUI"},"fac_remp_non":{"kind":"r","src":"fac_remp","val":"NON"},"trad_h_oui":{"kind":"r","src":"trad_h","val":"OUI"},"trad_h_non":{"kind":"r","src":"trad_h","val":"NON"},"inond_ss_oui":{"kind":"r","src":"inond_ss","val":"OUI"},"inond_ss_non":{"kind":"r","src":"inond_ss","val":"NON"},"dall_rep_oui":{"kind":"r","src":"dall_rep","val":"OUI"},"dall_rep_non":{"kind":"r","src":"dall_rep","val":"NON"},"dall_ponc_oui":{"kind":"r","src":"dall_ponc","val":"OUI"},"dall_ponc_non":{"kind":"r","src":"dall_ponc","val":"NON"},"dall_autres_oui":{"kind":"r","src":"dall_autres","val":"OUI"},"dall_autres_non":{"kind":"r","src":"dall_autres","val":"NON"},"dall_remb_sens_oui":{"kind":"r","src":"dall_remb_sens","val":"OUI"},"dall_remb_sens_non":{"kind":"r","src":"dall_remb_sens","val":"NON"},"mc_sism":{"kind":"mc","src":"Sismique"},"mc_si":{"kind":"mc","src":"Sécurité Incendie"},"mc_eq":{"kind":"mc","src":"Éléments d'équipement"},"mc_autres":{"kind":"comp","comp":"miss_autres_on"},"rd_rd1":{"kind":"rd","src":"rd1"},"rd_rd2":{"kind":"rd","src":"rd2"},"rd_autres_on":{"kind":"comp","comp":"rd_autres_on"},"spec_oui":{"kind":"r","src":"spec","val":"OUI"},"spec_non":{"kind":"r","src":"spec","val":"NON"},"docs_ult_oui":{"kind":"r","src":"docs_ult","val":"OUI"},"docs_ult_non":{"kind":"r","src":"docs_ult","val":"NON"}}},"RD1":{"file":"RD1_modele.docx","texts":{"ref":{"src":"ref"},"dossier":{"src":"dossier"},"ing_doss":{"src":"ing_doss"},"ing_chan":{"src":"ing_chan"},"date_doc":{"src":"date_rd1","fmt":"date"},"version_doc":{"src":"version_rd1"},"moa":{"src":"moa"},"op_ref":{"src":"op_ref"},"op_desc":{"src":"op_desc"},"titre_op":{"src":"op_titre"},"rd1_be_nom":{"src":"rd1_be_nom"},"rd1_reco":{"src":"rd1_reco"},"rd1_prof_sond":{"src":"rd1_prof_sond"},"rd1_nb_sond":{"src":"rd1_nb_sond"},"rd1_entr":{"src":"rd1_entr"},"rd1_a1_nature":{"src":"rd1_a1_nature"},"rd1_a1_remblai":{"src":"rd1_a1_remblai"},"rd1_a1_compact":{"src":"rd1_a1_compact"},"rd1_a1_tass":{"src":"rd1_a1_tass"},"rd1_a2_type":{"src":"rd1_a2_type"},"rd1_a2_typepieux":{"src":"rd1_a2_typepieux"},"rd1_a2_nb":{"src":"rd1_a2_nb"},"rd1_a2_diam":{"src":"rd1_a2_diam"},"rd1_a2_essais":{"src":"rd1_a2_essais"},"rd1_a2_prof":{"src":"rd1_a2_prof"},"rd1_a3_geol":{"src":"rd1_a3_geol"},"rd1_a3_concl":{"src":"rd1_a3_concl"},"rd1_a3_circul_d":{"src":"rd1_a3_circul_d"},"rd1_a3_eros_d":{"src":"rd1_a3_eros_d"},"rd1_a4_geol":{"src":"rd1_a4_geol"},"rd1_a4_concl":{"src":"rd1_a4_concl"},"rd1_a4_eros_d":{"src":"rd1_a4_eros_d"},"rd1_a5_desc":{"src":"rd1_a5_desc"},"rd1_conclu":{"src":"rd1_conclu"},"fait_a":{"src":"fait_a"},"fait_le_doc":{"src":"rd1_fait_le","fmt":"date"},"sig_ing":{"src":"sig_ing"},"dest_moa":{"src":"dest_moa"},"dest_ass":{"src":"dest_ass"},"dest_autre":{"src":"dest_autre"}},"checks":{"rd1_q1_oui":{"kind":"r","src":"rd1_q1","val":"OUI"},"rd1_q1_non":{"kind":"r","src":"rd1_q1","val":"NON"},"rd1_q2_oui":{"kind":"r","src":"rd1_q2","val":"OUI"},"rd1_q2_non":{"kind":"r","src":"rd1_q2","val":"NON"},"rd1_q3_oui":{"kind":"r","src":"rd1_q3","val":"OUI"},"rd1_q3_non":{"kind":"r","src":"rd1_q3","val":"NON"},"rd1_q4_oui":{"kind":"r","src":"rd1_q4","val":"OUI"},"rd1_q4_non":{"kind":"r","src":"rd1_q4","val":"NON"},"rd1_q5_oui":{"kind":"r","src":"rd1_q5","val":"OUI"},"rd1_q5_non":{"kind":"r","src":"rd1_q5","val":"NON"},"rd1_be_oui":{"kind":"r","src":"rd1_be","val":"OUI"},"rd1_be_non":{"kind":"r","src":"rd1_be","val":"NON"},"rd1_inv_oui":{"kind":"r","src":"rd1_inv","val":"OUI"},"rd1_inv_non":{"kind":"r","src":"rd1_inv","val":"NON"},"rd1_adequ_yn_oui":{"kind":"r","src":"rd1_adequ_yn","val":"OUI"},"rd1_adequ_yn_non":{"kind":"r","src":"rd1_adequ_yn","val":"NON"},"rd1_a1_risque_oui":{"kind":"r","src":"rd1_a1_risque","val":"OUI"},"rd1_a1_risque_non":{"kind":"r","src":"rd1_a1_risque","val":"NON"},"rd1_a1_compat_oui":{"kind":"r","src":"rd1_a1_compat","val":"OUI"},"rd1_a1_compat_non":{"kind":"r","src":"rd1_a1_compat","val":"NON"},"rd1_a1_surch_oui":{"kind":"r","src":"rd1_a1_surch","val":"OUI"},"rd1_a1_surch_non":{"kind":"r","src":"rd1_a1_surch","val":"NON"},"rd1_a1_recalage_oui":{"kind":"r","src":"rd1_a1_recalage","val":"OUI"},"rd1_a1_recalage_non":{"kind":"r","src":"rd1_a1_recalage","val":"NON"},"rd1_a1_voisin_oui":{"kind":"r","src":"rd1_a1_voisin","val":"OUI"},"rd1_a1_voisin_non":{"kind":"r","src":"rd1_a1_voisin","val":"NON"},"rd1_a1_pieux_oui":{"kind":"r","src":"rd1_a1_pieux","val":"OUI"},"rd1_a1_pieux_non":{"kind":"r","src":"rd1_a1_pieux","val":"NON"},"rd1_a1_fprop_oui":{"kind":"r","src":"rd1_a1_fprop","val":"OUI"},"rd1_a1_fprop_non":{"kind":"r","src":"rd1_a1_fprop","val":"NON"},"rd1_a1_sensib_oui":{"kind":"r","src":"rd1_a1_sensib","val":"OUI"},"rd1_a1_sensib_non":{"kind":"r","src":"rd1_a1_sensib","val":"NON"},"rd1_a2_adequ_oui":{"kind":"r","src":"rd1_a2_adequ","val":"OUI"},"rd1_a2_adequ_non":{"kind":"r","src":"rd1_a2_adequ","val":"NON"},"rd1_a2_tirants_oui":{"kind":"r","src":"rd1_a2_tirants","val":"OUI"},"rd1_a2_tirants_non":{"kind":"r","src":"rd1_a2_tirants","val":"NON"},"rd1_a2_eau_oui":{"kind":"r","src":"rd1_a2_eau","val":"OUI"},"rd1_a2_eau_non":{"kind":"r","src":"rd1_a2_eau","val":"NON"},"rd1_a2_ancrages_oui":{"kind":"r","src":"rd1_a2_ancrages","val":"OUI"},"rd1_a2_ancrages_non":{"kind":"r","src":"rd1_a2_ancrages","val":"NON"},"rd1_a2_ponderx_oui":{"kind":"r","src":"rd1_a2_ponderx","val":"OUI"},"rd1_a2_ponderx_non":{"kind":"r","src":"rd1_a2_ponderx","val":"NON"},"ck_rd1_a3_pj":{"kind":"ck","src":"rd1_a3_pj"},"rd1_a3_pendage_oui":{"kind":"r","src":"rd1_a3_pendage","val":"OUI"},"rd1_a3_pendage_non":{"kind":"r","src":"rd1_a3_pendage","val":"NON"},"rd1_a3_etude_oui":{"kind":"r","src":"rd1_a3_etude","val":"OUI"},"rd1_a3_etude_non":{"kind":"r","src":"rd1_a3_etude","val":"NON"},"rd1_a3_voisin_oui":{"kind":"r","src":"rd1_a3_voisin","val":"OUI"},"rd1_a3_voisin_non":{"kind":"r","src":"rd1_a3_voisin","val":"NON"},"rd1_a3_circul_oui":{"kind":"r","src":"rd1_a3_circul","val":"OUI"},"rd1_a3_circul_non":{"kind":"r","src":"rd1_a3_circul","val":"NON"},"rd1_a3_eros_oui":{"kind":"r","src":"rd1_a3_eros","val":"OUI"},"rd1_a3_eros_non":{"kind":"r","src":"rd1_a3_eros","val":"NON"},"rd1_a3_cheval_oui":{"kind":"r","src":"rd1_a3_cheval","val":"OUI"},"rd1_a3_cheval_non":{"kind":"r","src":"rd1_a3_cheval","val":"NON"},"rd1_a4_terr_oui":{"kind":"r","src":"rd1_a4_terr","val":"OUI"},"rd1_a4_terr_non":{"kind":"r","src":"rd1_a4_terr","val":"NON"},"rd1_a4_endom_oui":{"kind":"r","src":"rd1_a4_endom","val":"OUI"},"rd1_a4_endom_non":{"kind":"r","src":"rd1_a4_endom","val":"NON"},"rd1_a4_pendage_oui":{"kind":"r","src":"rd1_a4_pendage","val":"OUI"},"rd1_a4_pendage_non":{"kind":"r","src":"rd1_a4_pendage","val":"NON"},"rd1_a4_etude_oui":{"kind":"r","src":"rd1_a4_etude","val":"OUI"},"rd1_a4_etude_non":{"kind":"r","src":"rd1_a4_etude","val":"NON"},"rd1_a4_circul_oui":{"kind":"r","src":"rd1_a4_circul","val":"OUI"},"rd1_a4_circul_non":{"kind":"r","src":"rd1_a4_circul","val":"NON"},"rd1_a4_eros_oui":{"kind":"r","src":"rd1_a4_eros","val":"OUI"},"rd1_a4_eros_non":{"kind":"r","src":"rd1_a4_eros","val":"NON"}}},"RD2":{"file":"RD2_modele.docx","texts":{"ref":{"src":"ref"},"dossier":{"src":"dossier"},"ing_doss":{"src":"ing_doss"},"ing_chan":{"src":"ing_chan"},"date_doc":{"src":"date_rd2","fmt":"date"},"version_doc":{"src":"version_rd2"},"moa":{"src":"moa"},"op_ref":{"src":"op_ref"},"op_desc":{"src":"op_desc"},"titre_op":{"src":"op_titre"},"rd2_fab":{"src":"rd2_fab"},"rd2_entr":{"src":"rd2_entr"},"rd2_ref":{"src":"rd2_ref"},"rd2_desc":{"src":"rd2_desc"},"rd2_innov":{"src":"rd2_innov"},"rd2_docs":{"src":"rd2_docs"},"rd2_conclu":{"src":"rd2_conclu"},"fait_a":{"src":"fait_a"},"fait_le_doc":{"src":"rd2_fait_le","fmt":"date"},"sig_ing":{"src":"sig_ing"},"dest_moa":{"src":"dest_moa"},"dest_ass":{"src":"dest_ass"},"dest_autre":{"src":"dest_autre"}},"checks":{}},"RD3":{"file":"RD3_modele.docx","texts":{"ref":{"src":"ref"},"dossier":{"src":"dossier"},"ing_doss":{"src":"ing_doss"},"ing_chan":{"src":"ing_chan"},"date_doc":{"src":"date_rd3","fmt":"date"},"version_doc":{"src":"version_rd3"},"moa":{"src":"moa"},"op_ref":{"src":"op_ref"},"op_desc":{"src":"op_desc"},"titre_op":{"src":"op_titre"},"rd3_date_visite":{"src":"rd3_date_visite","fmt":"date"},"rd3_date_recep":{"src":"rd3_date_recep","fmt":"date"},"rd3_date_contrad":{"src":"rd3_date_contrad","fmt":"date"},"rd3_reserves":{"src":"rd3_reserves"},"rd3_constat":{"src":"rd3_constat"},"rd3_conclu":{"src":"rd3_conclu"},"rd3_pj_nb":{"src":"rd3_pj_nb"},"fait_a":{"src":"fait_a"},"fait_le_doc":{"src":"rd3_fait_le","fmt":"date"},"sig_ing":{"src":"sig_ing"},"dest_moa":{"src":"dest_moa"},"dest_ass":{"src":"dest_ass"},"dest_autre":{"src":"dest_autre"}},"checks":{"ck_rd3_toit":{"kind":"ck","src":"rd3_toit"},"ck_rd3_fac":{"kind":"ck","src":"rd3_fac"},"ck_rd3_ss":{"kind":"ck","src":"rd3_ss"},"rd3_pj_oui":{"kind":"r","src":"rd3_pj","val":"OUI"},"rd3_pj_non":{"kind":"r","src":"rd3_pj","val":"NON"}}},"RD4":{"file":"RD4_modele.docx","texts":{"ref":{"src":"ref"},"dossier":{"src":"dossier"},"ing_doss":{"src":"ing_doss"},"ing_chan":{"src":"ing_chan"},"date_doc":{"src":"date_rd4","fmt":"date"},"version_doc":{"src":"version_rd4"},"moa":{"src":"moa"},"op_ref":{"src":"op_ref"},"op_desc":{"src":"op_desc"},"titre_op":{"src":"op_titre"},"rd4_avis":{"src":"rd4_avis"},"rd4_pj_nb":{"src":"rd4_pj_nb"},"fait_a":{"src":"fait_a"},"fait_le_doc":{"src":"rd4_fait_le","fmt":"date"},"sig_ing":{"src":"sig_ing"},"dest_moa":{"src":"dest_moa"},"dest_ass":{"src":"dest_ass"},"dest_autre":{"src":"dest_autre"}},"checks":{"rd4_etat_oui":{"kind":"r","src":"rd4_etat","val":"OUI"},"rd4_etat_non":{"kind":"r","src":"rd4_etat","val":"NON"},"ck_rd4_refection":{"kind":"ck","src":"rd4_refection"},"ck_rd4_transfo":{"kind":"ck","src":"rd4_transfo"},"ck_rd4_sousoeuvre":{"kind":"ck","src":"rd4_sousoeuvre"},"rd4_pj_oui":{"kind":"r","src":"rd4_pj","val":"OUI"},"rd4_pj_non":{"kind":"r","src":"rd4_pj","val":"NON"}}},"RD5":{"file":"RD5_modele.docx","texts":{"ref":{"src":"ref"},"dossier":{"src":"dossier"},"ing_doss":{"src":"ing_doss"},"ing_chan":{"src":"ing_chan"},"date_doc":{"src":"date_rd5","fmt":"date"},"version_doc":{"src":"version_rd5"},"moa":{"src":"moa"},"op_ref":{"src":"op_ref"},"op_desc":{"src":"op_desc"},"titre_op":{"src":"op_titre"},"rd5_prec_date":{"src":"rd5_prec_date","fmt":"date"},"rd5_prec_num":{"src":"rd5_prec_num"},"rd5_go":{"src":"rd5_go","fb":".."},"rd5_so":{"src":"rd5_so","fb":".."},"rd5_22_date":{"src":"rd5_22_date","fmt":"date"},"rd5_22_motif":{"src":"rd5_22_motif"},"rd5_23_date":{"src":"rd5_23_date","fmt":"date"},"rd5_23_motif":{"src":"rd5_23_motif"},"rd5_25":{"src":"rd5_25"},"rd5_conclu":{"src":"rd5_conclu"},"rd5_pj_nb":{"src":"rd5_pj_nb"},"fait_a":{"src":"fait_a"},"fait_le_doc":{"src":"rd5_fait_le","fmt":"date"},"sig_ing":{"src":"sig_ing"},"dest_moa":{"src":"dest_moa"},"dest_ass":{"src":"dest_ass"},"dest_autre":{"src":"dest_autre"}},"checks":{"ck_rd5_21":{"kind":"ck","src":"rd5_21"},"ck_rd5_22":{"kind":"ck","src":"rd5_22"},"ck_rd5_23":{"kind":"ck","src":"rd5_23"},"ck_rd5_24":{"kind":"ck","src":"rd5_24"},"rd5_pj_oui":{"kind":"r","src":"rd5_pj","val":"OUI"},"rd5_pj_non":{"kind":"r","src":"rd5_pj","val":"NON"}}},"RD6":{"file":"RD6_modele.docx","texts":{"ref":{"src":"ref"},"dossier":{"src":"dossier"},"ing_doss":{"src":"ing_doss"},"ing_chan":{"src":"ing_chan"},"date_doc":{"src":"date_rd6","fmt":"date"},"version_doc":{"src":"version_rd6"},"titre_op":{"src":"op_titre"},"titre_cover":{"src":"op_titre"},"cover2":{"src":"cover2","const":""},"rd6_batiments":{"src":"rd6_batiments"},"rd6_d_rd1":{"src":"rd6_d_rd1","fmt":"date","fb":"../../.."},"rd6_d_rd2":{"src":"rd6_d_rd2","fmt":"date","fb":"../../.."},"rd6_d_rd4":{"src":"rd6_d_rd4","fmt":"date","fb":"../../.."},"rd6_d_rd5":{"src":"rd6_d_rd5","fmt":"date","fb":"../../.."},"rd6_date_debut":{"src":"rd6_date_debut"},"rd6_date_visite":{"src":"rd6_date_visite","fmt":"date"},"rd6_recep_date":{"src":"rd6_recep_date","fmt":"date"},"rd6_occ_date":{"src":"rd6_occ_date"},"rd6_mt_prevu":{"src":"rd6_mt_prevu","fb":"…"},"rd6_mt_dernier":{"src":"rd6_mt_dernier","fb":"…"},"rd6_rd3_date":{"src":"rd6_rd3_date"},"rd6_A":{"src":"rd6_A"},"rd6_B":{"src":"rd6_B"},"rd6_C":{"src":"rd6_C"},"rd6_D":{"src":"rd6_D"},"rd6_E":{"src":"rd6_E"},"fait_a":{"src":"fait_a"},"fait_le_doc":{"src":"rd6_fait_le","fmt":"date"},"sig_ing":{"src":"sig_ing"},"dest_moa":{"src":"dest_moa"},"dest_ass":{"src":"dest_ass"},"dest_autre":{"src":"dest_autre"}},"checks":{"rd6_acheve_oui":{"kind":"r","src":"rd6_acheve","val":"OUI"},"rd6_acheve_non":{"kind":"r","src":"rd6_acheve","val":"NON"},"rd6_ensemble_oui":{"kind":"r","src":"rd6_ensemble","val":"OUI"},"rd6_ensemble_non":{"kind":"r","src":"rd6_ensemble","val":"NON"},"rd6_recep_prev":{"kind":"r","src":"rd6_recep_type","val":"Prévues"},"rd6_recep_reel":{"kind":"r","src":"rd6_recep_type","val":"Réelles"},"rd6_occ_prev":{"kind":"r","src":"rd6_occ_type","val":"Prévues"},"rd6_occ_reel":{"kind":"r","src":"rd6_occ_type","val":"Réelles"},"rd6_rub_modif_oui":{"kind":"r","src":"rd6_rub_modif","val":"OUI"},"rd6_rub_modif_non":{"kind":"r","src":"rd6_rub_modif","val":"NON"},"rd6_res_emis_oui":{"kind":"r","src":"rd6_res_emis","val":"OUI"},"rd6_res_emis_non":{"kind":"r","src":"rd6_res_emis","val":"NON"},"rd6_res_maint_oui":{"kind":"r","src":"rd6_res_maint","val":"OUI"},"rd6_res_maint_non":{"kind":"r","src":"rd6_res_maint","val":"NON"}}},"PC":{"file":"PC_modele.docx","texts":{"ref":{"src":"ref"},"dossier":{"src":"dossier"},"titre_op":{"src":"op_titre"},"fait_a":{"src":"fait_a"},"fait_le_doc":{"src":"fait_le","fmt":"date"},"sig_ing":{"src":"sig_ing"},"dest_moa":{"src":"dest_moa"},"dest_ass":{"src":"dest_ass"},"dest_autre":{"src":"dest_autre"}},"checks":{"pc_dec_0_so":{"kind":"pc","src":"dec_0","val":"SO"},"pc_dec_0_oui":{"kind":"pc","src":"dec_0","val":"OUI"},"pc_dec_0_non":{"kind":"pc","src":"dec_0","val":"NON"},"pc_dec_1_so":{"kind":"pc","src":"dec_1","val":"SO"},"pc_dec_1_oui":{"kind":"pc","src":"dec_1","val":"OUI"},"pc_dec_1_non":{"kind":"pc","src":"dec_1","val":"NON"},"pc_dec_2_so":{"kind":"pc","src":"dec_2","val":"SO"},"pc_dec_2_oui":{"kind":"pc","src":"dec_2","val":"OUI"},"pc_dec_2_non":{"kind":"pc","src":"dec_2","val":"NON"},"pc_dec_3_so":{"kind":"pc","src":"dec_3","val":"SO"},"pc_dec_3_oui":{"kind":"pc","src":"dec_3","val":"OUI"},"pc_dec_3_non":{"kind":"pc","src":"dec_3","val":"NON"},"pc_dec_4_so":{"kind":"pc","src":"dec_4","val":"SO"},"pc_dec_4_oui":{"kind":"pc","src":"dec_4","val":"OUI"},"pc_dec_4_non":{"kind":"pc","src":"dec_4","val":"NON"},"pc_dec_5_so":{"kind":"pc","src":"dec_5","val":"SO"},"pc_dec_5_oui":{"kind":"pc","src":"dec_5","val":"OUI"},"pc_dec_5_non":{"kind":"pc","src":"dec_5","val":"NON"},"pc_dec_6_so":{"kind":"pc","src":"dec_6","val":"SO"},"pc_dec_6_oui":{"kind":"pc","src":"dec_6","val":"OUI"},"pc_dec_6_non":{"kind":"pc","src":"dec_6","val":"NON"},"pc_dec_7_so":{"kind":"pc","src":"dec_7","val":"SO"},"pc_dec_7_oui":{"kind":"pc","src":"dec_7","val":"OUI"},"pc_dec_7_non":{"kind":"pc","src":"dec_7","val":"NON"},"pc_dec_8_so":{"kind":"pc","src":"dec_8","val":"SO"},"pc_dec_8_oui":{"kind":"pc","src":"dec_8","val":"OUI"},"pc_dec_8_non":{"kind":"pc","src":"dec_8","val":"NON"},"pc_dec_9_so":{"kind":"pc","src":"dec_9","val":"SO"},"pc_dec_9_oui":{"kind":"pc","src":"dec_9","val":"OUI"},"pc_dec_9_non":{"kind":"pc","src":"dec_9","val":"NON"},"pc_dec_10_so":{"kind":"pc","src":"dec_10","val":"SO"},"pc_dec_10_oui":{"kind":"pc","src":"dec_10","val":"OUI"},"pc_dec_10_non":{"kind":"pc","src":"dec_10","val":"NON"},"pc_dec_11_so":{"kind":"pc","src":"dec_11","val":"SO"},"pc_dec_11_oui":{"kind":"pc","src":"dec_11","val":"OUI"},"pc_dec_11_non":{"kind":"pc","src":"dec_11","val":"NON"},"pc_dec_12_so":{"kind":"pc","src":"dec_12","val":"SO"},"pc_dec_12_oui":{"kind":"pc","src":"dec_12","val":"OUI"},"pc_dec_12_non":{"kind":"pc","src":"dec_12","val":"NON"},"pc_dec_13_so":{"kind":"pc","src":"dec_13","val":"SO"},"pc_dec_13_oui":{"kind":"pc","src":"dec_13","val":"OUI"},"pc_dec_13_non":{"kind":"pc","src":"dec_13","val":"NON"},"pc_dec_14_so":{"kind":"pc","src":"dec_14","val":"SO"},"pc_dec_14_oui":{"kind":"pc","src":"dec_14","val":"OUI"},"pc_dec_14_non":{"kind":"pc","src":"dec_14","val":"NON"},"pc_dec_15_so":{"kind":"pc","src":"dec_15","val":"SO"},"pc_dec_15_oui":{"kind":"pc","src":"dec_15","val":"OUI"},"pc_dec_15_non":{"kind":"pc","src":"dec_15","val":"NON"},"pc_dec_16_so":{"kind":"pc","src":"dec_16","val":"SO"},"pc_dec_16_oui":{"kind":"pc","src":"dec_16","val":"OUI"},"pc_dec_16_non":{"kind":"pc","src":"dec_16","val":"NON"},"pc_dec_17_so":{"kind":"pc","src":"dec_17","val":"SO"},"pc_dec_17_oui":{"kind":"pc","src":"dec_17","val":"OUI"},"pc_dec_17_non":{"kind":"pc","src":"dec_17","val":"NON"},"pc_dec_18_so":{"kind":"pc","src":"dec_18","val":"SO"},"pc_dec_18_oui":{"kind":"pc","src":"dec_18","val":"OUI"},"pc_dec_18_non":{"kind":"pc","src":"dec_18","val":"NON"},"pc_dec_19_so":{"kind":"pc","src":"dec_19","val":"SO"},"pc_dec_19_oui":{"kind":"pc","src":"dec_19","val":"OUI"},"pc_dec_19_non":{"kind":"pc","src":"dec_19","val":"NON"},"pc_dec_20_so":{"kind":"pc","src":"dec_20","val":"SO"},"pc_dec_20_oui":{"kind":"pc","src":"dec_20","val":"OUI"},"pc_dec_20_non":{"kind":"pc","src":"dec_20","val":"NON"},"pc_dec_21_so":{"kind":"pc","src":"dec_21","val":"SO"},"pc_dec_21_oui":{"kind":"pc","src":"dec_21","val":"OUI"},"pc_dec_21_non":{"kind":"pc","src":"dec_21","val":"NON"},"pc_dec_22_so":{"kind":"pc","src":"dec_22","val":"SO"},"pc_dec_22_oui":{"kind":"pc","src":"dec_22","val":"OUI"},"pc_dec_22_non":{"kind":"pc","src":"dec_22","val":"NON"},"pc_dec_23_so":{"kind":"pc","src":"dec_23","val":"SO"},"pc_dec_23_oui":{"kind":"pc","src":"dec_23","val":"OUI"},"pc_dec_23_non":{"kind":"pc","src":"dec_23","val":"NON"},"pc_dec_24_so":{"kind":"pc","src":"dec_24","val":"SO"},"pc_dec_24_oui":{"kind":"pc","src":"dec_24","val":"OUI"},"pc_dec_24_non":{"kind":"pc","src":"dec_24","val":"NON"},"pc_dec_25_so":{"kind":"pc","src":"dec_25","val":"SO"},"pc_dec_25_oui":{"kind":"pc","src":"dec_25","val":"OUI"},"pc_dec_25_non":{"kind":"pc","src":"dec_25","val":"NON"},"pc_dec_26_so":{"kind":"pc","src":"dec_26","val":"SO"},"pc_dec_26_oui":{"kind":"pc","src":"dec_26","val":"OUI"},"pc_dec_26_non":{"kind":"pc","src":"dec_26","val":"NON"},"pc_dec_27_so":{"kind":"pc","src":"dec_27","val":"SO"},"pc_dec_27_oui":{"kind":"pc","src":"dec_27","val":"OUI"},"pc_dec_27_non":{"kind":"pc","src":"dec_27","val":"NON"},"pc_dec_28_so":{"kind":"pc","src":"dec_28","val":"SO"},"pc_dec_28_oui":{"kind":"pc","src":"dec_28","val":"OUI"},"pc_dec_28_non":{"kind":"pc","src":"dec_28","val":"NON"},"pc_dec_29_so":{"kind":"pc","src":"dec_29","val":"SO"},"pc_dec_29_oui":{"kind":"pc","src":"dec_29","val":"OUI"},"pc_dec_29_non":{"kind":"pc","src":"dec_29","val":"NON"},"pc_bi_0_so":{"kind":"pc","src":"bi_0","val":"SO"},"pc_bi_0_oui":{"kind":"pc","src":"bi_0","val":"OUI"},"pc_bi_0_non":{"kind":"pc","src":"bi_0","val":"NON"},"pc_bi_1_so":{"kind":"pc","src":"bi_1","val":"SO"},"pc_bi_1_oui":{"kind":"pc","src":"bi_1","val":"OUI"},"pc_bi_1_non":{"kind":"pc","src":"bi_1","val":"NON"},"pc_bi_2_so":{"kind":"pc","src":"bi_2","val":"SO"},"pc_bi_2_oui":{"kind":"pc","src":"bi_2","val":"OUI"},"pc_bi_2_non":{"kind":"pc","src":"bi_2","val":"NON"},"pc_bi_3_so":{"kind":"pc","src":"bi_3","val":"SO"},"pc_bi_3_oui":{"kind":"pc","src":"bi_3","val":"OUI"},"pc_bi_3_non":{"kind":"pc","src":"bi_3","val":"NON"},"pc_bi_4_so":{"kind":"pc","src":"bi_4","val":"SO"},"pc_bi_4_oui":{"kind":"pc","src":"bi_4","val":"OUI"},"pc_bi_4_non":{"kind":"pc","src":"bi_4","val":"NON"},"pc_bi_5_so":{"kind":"pc","src":"bi_5","val":"SO"},"pc_bi_5_oui":{"kind":"pc","src":"bi_5","val":"OUI"},"pc_bi_5_non":{"kind":"pc","src":"bi_5","val":"NON"},"pc_bi_6_so":{"kind":"pc","src":"bi_6","val":"SO"},"pc_bi_6_oui":{"kind":"pc","src":"bi_6","val":"OUI"},"pc_bi_6_non":{"kind":"pc","src":"bi_6","val":"NON"},"pc_bi_7_so":{"kind":"pc","src":"bi_7","val":"SO"},"pc_bi_7_oui":{"kind":"pc","src":"bi_7","val":"OUI"},"pc_bi_7_non":{"kind":"pc","src":"bi_7","val":"NON"}}}};
+// ═══ MOTEUR WORD — remplit les trames SOCOTEC balisées à partir des données du dossier ═══
+// Aucune dépendance DOM : travaille sur le XML (chaînes). Testé hors navigateur.
+function wdXml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function wdDate(v){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||'');return m?m[3]+'/'+m[2]+'/'+m[1]:(v||'');}
+function wdStr(v){return (v===undefined||v===null)?'':String(v).trim();}
+const WD_COMP={
+  alt:function(D){const v=wdStr(D.altitude);return v?(/\bm\b/i.test(v)?v:v+' m'):'';},
+  vent:function(D){const v=wdStr(D.vent);return v?(/m\/s/i.test(v)?v:'vb,0 = '+v+' m/s'):'';},
+  neige:function(D){const v=wdStr(D.neige_val);return v?(/kn/i.test(v)?v:'sk = '+v+' kN/m²'):'';},
+  archi:function(D){const a=wdStr(D.archi_conc),b=wdStr(D.archi_exec);
+    if(a&&b)return 'Conception : '+a+'\nExécution : '+b; return a||b;},
+  agr_none:function(D){return D.agr==='OUI'?'':"Aucun caractère agressif particulier susceptible d'affecter les matériaux de construction ou les ouvrages selon les données disponibles.";},
+  avis_titre:function(D){const a=wdStr(D.avis).toLowerCase();
+    if(!a)return ''; if(a.indexOf('défavorable')>-1)return 'Avis préalable défavorable';
+    if(a.indexOf('réserves')>-1)return 'Avis préalable favorable avec réserves'; return 'Avis préalable favorable';}
+};
+function wdValue(id,def,D){
+  if(def.const!==undefined)return def.const;
+  var v;
+  if(def.comp==='code_name'||def.comp==='code_cell'){
+    var m=/^code_(\d+)_(\w+)$/.exec(id),r=+m[1]-1,row=(D.codes||[])[r];
+    if(def.comp==='code_name')return row?wdStr(row.name):'Ouvrage '+(r+1);
+    v=row?wdStr(row[m[2]]):''; return v||def.fb||'.';
+  }
+  if(def.comp&&WD_COMP[def.comp])v=WD_COMP[def.comp](D);
+  else{v=wdStr(D[def.src]); if(def.fmt==='date')v=wdDate(v);}
+  return v||def.fb||'';
 }
+function wdCheck(def,D){
+  switch(def.kind){
+    case 'r':  return D[def.src]===def.val;
+    case 'mc': return !!(D.mc&&D.mc[def.src]);
+    case 'rd': return !!(D.rd_req&&D.rd_req[def.src]);
+    case 'ck': return !!(D.ck&&D.ck[def.src]);
+    case 'pc': return ((D.pc&&D.pc[def.src])||'SO')===def.val;
+    case 'comp':
+      if(def.comp==='etanch_any')return !!(D.mc&&(D.mc['Étanchéité toitures']||D.mc['Étanchéité façades']||D.mc['Étanchéité sous-sols']));
+      if(def.comp==='miss_autres_on')return !!wdStr(D.miss_autres);
+      if(def.comp==='rd_autres_on')return !!wdStr(D.rd_autres);
+  }
+  return false;
+}
+// Lignes de codes supplémentaires (la trame en prévoit 5) : on clone la dernière ligne
+function wdExpandCodes(xml,D){
+  var n=(D.codes||[]).length; if(n<=5)return xml;
+  var at=xml.indexOf('{{code_5_name}}'); if(at<0)return xml;
+  var s=Math.max(xml.lastIndexOf('<w:tr>',at),xml.lastIndexOf('<w:tr ',at));
+  var e=xml.indexOf('</w:tr>',at)+7, row=xml.slice(s,e), extra='';
+  for(var r=6;r<=n;r++)extra+=row.replace(/code_5_/g,'code_'+r+'_');
+  return xml.slice(0,e)+extra+xml.slice(e);
+}
+function wdRun(v){
+  var L=String(v).split(/\r?\n/), out='';
+  for(var i=0;i<L.length;i++){ if(i)out+='<w:br/>'; out+='<w:t xml:space="preserve">'+wdXml(L[i])+'</w:t>'; }
+  return out;
+}
+function wdFillXml(xml,spec,D){
+  xml=wdExpandCodes(xml,D);
+  // 1. repères occupant tout un <w:t> (multi-lignes possibles)
+  xml=xml.replace(/<w:t(?:\s[^>]*)?>\{\{(\w+)\}\}<\/w:t>/g,function(m,id){
+    var def=spec.texts[id]; if(!def&&/^code_\d+_/.test(id))def=spec.texts[id.replace(/^code_\d+_/,'code_5_')]
+      ?Object.assign({},spec.texts[id.replace(/^code_\d+_/,'code_5_')]):null;
+    return wdRun(def?wdValue(id,def,D):'');
+  });
+  // 2. repères insérés dans un texte plus long
+  xml=xml.replace(/\{\{(\w+)\}\}/g,function(m,id){
+    var def=spec.texts[id]; return wdXml(def?wdValue(id,def,D).replace(/\r?\n/g,' '):'');
+  });
+  // 3. cases à cocher (contrôles de contenu repérés par w:tag)
+  xml=xml.replace(/<w:sdt>[\s\S]*?<\/w:sdt>/g,function(blk){
+    var m=/<w:tag w:val="c:(\w+)"\/>/.exec(blk); if(!m)return blk;
+    var def=spec.checks[m[1]], on=!!(def&&wdCheck(def,D));
+    blk=blk.replace(/<w14:checked w14:val="[01]"\/>/,'<w14:checked w14:val="'+(on?1:0)+'"/>');
+    return blk.replace(/(<w:sdtContent>[\s\S]*?<w:t[^>]*>)[☒☐](<\/w:t>)/,'$1'+(on?'☒':'☐')+'$2');
+  });
+  return xml;
+}
+
+// ─── TÉLÉCHARGEMENT WORD — sélecteur + génération (modèles hébergés sur GitHub) ───
+const WORD_KINDS=[['RD0','RD0 — Définition des risques'],['RD1','RD1 — Fondations spéciales'],['RD2','RD2 — Procédés non traditionnels'],
+  ['RD3','RD3 — Étanchéité'],['RD4','RD4 — Travaux neufs sur existants'],['RD5','RD5 — Pendant l\u2019avancement des travaux'],
+  ['RD6','RD6 — Fin de travaux'],['PC','PC — Liste des postes contrôlés']];
+const WORD_BASES=['https://raw.githubusercontent.com/LAT-sources/rapsosyn/main/modeles/','https://cdn.jsdelivr.net/gh/LAT-sources/rapsosyn@main/modeles/'];
+let _wdZipP=null; const _wdTpl={};
+function wdSetMsg(t,cls){const e=document.getElementById('wmsg'); if(e){e.textContent=t||''; e.className=cls||'';}}
+function openWordChooser(){
+  collect();
+  const box=document.getElementById('wlist'); if(!box) return;
+  box.innerHTML=WORD_KINDS.map(function(k){
+    const req=/^RD[1-6]$/.test(k[0])&&D.rd_req&&D.rd_req[k[0].toLowerCase()];
+    return '<button class="mdlg-btn" onclick="genWord(\''+k[0]+'\')"><span>\uD83D\uDCC4 '+k[1]+'</span>'+(req?'<span class="badge req">Requis</span>':'')+'</button>';
+  }).join('');
+  wdSetMsg('','');
+  document.getElementById('wmover').classList.add('on');
+}
+function closeWordChooser(e){ if(!e||e.target.id==='wmover') document.getElementById('wmover').classList.remove('on'); }
+function wdLoadJSZip(){
+  if(window.JSZip) return Promise.resolve();
+  if(_wdZipP) return _wdZipP;
+  _wdZipP=new Promise(function(ok,ko){
+    const s=document.createElement('script');
+    s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+    s.onload=ok; s.onerror=function(){_wdZipP=null; ko(new Error('bibliothèque JSZip indisponible'));};
+    document.head.appendChild(s);
+  });
+  return _wdZipP;
+}
+async function wdFetchTpl(file){
+  if(_wdTpl[file]) return _wdTpl[file];
+  let last='';
+  for(const b of WORD_BASES){
+    try{
+      const r=await fetch(b+file+'?v='+Date.now());
+      if(!r.ok){ last='HTTP '+r.status; continue; }
+      const buf=await r.arrayBuffer();
+      const h=new Uint8Array(buf,0,2);
+      if(h[0]!==0x50||h[1]!==0x4B){ last='fichier invalide'; continue; }
+      return (_wdTpl[file]=buf);
+    }catch(e){ last=e.message; }
+  }
+  throw new Error('modèle '+file+' introuvable sur GitHub ('+last+')');
+}
+async function genWord(kind){
+  const spec=WORD_SPEC[kind]; if(!spec) return;
+  wdSetMsg('Génération du '+kind+' en cours…','');
+  try{
+    collect();
+    await wdLoadJSZip();
+    const buf=await wdFetchTpl(spec.file);
+    const zip=await JSZip.loadAsync(buf);
+    const parts=Object.keys(zip.files).filter(function(n){return /^word\/(document|header\d*|footer\d*)\.xml$/.test(n);});
+    for(const n of parts){ const x=await zip.file(n).async('string'); zip.file(n,wdFillXml(x,spec,D)); }
+    const blob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',compression:'DEFLATE'});
+    const ref=String(D.ref||D.dossier||'dossier').replace(/[^A-Za-z0-9\-_]+/g,'_');
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=kind+'_'+ref+'.docx';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href); a.remove();},2000);
+    wdSetMsg('\u2713 '+a.download+' téléchargé','ok');
+  }catch(e){ wdSetMsg('Échec : '+e.message,'err'); console.warn('Word',e); }
+}
+
+function genDocx(){ openWordChooser(); }
 
 // ─── MODAL ────────────────────────────────────────────────────────────────────
 function openMdlg(){document.getElementById('mover').classList.add('on');}
@@ -1755,17 +1925,8 @@ window.addEventListener('message', function(e) {
     if(e.data.canId !== undefined) _canId = e.data.canId;
   }
 
-  // Export JSON → génération Word
-  if(e.data.type === 'rapsord_generate_docx') {
-    collect();
-    const ref = (D.ref||D.dossier||'dossier').replace(/[^a-zA-Z0-9\-_]/g,'_');
-    const blob = new Blob([JSON.stringify(D,null,2)],{type:'application/json'});
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'RAPSORD_' + ref + '.json';
-    a.click();
-    URL.revokeObjectURL(a.href);
-  }
+  // Bouton « Word » du ruban rapsosyn → sélecteur de rapport
+  if(e.data.type === 'rapsord_generate_docx') { openWordChooser(); }
 });
 
 // ─── INIT — même pattern que canevas_temp ────────────────────────────────────
