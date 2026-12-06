@@ -1648,7 +1648,32 @@ function wdRun(v){
   for(var i=0;i<L.length;i++){ if(i)out+='<w:br/>'; out+='<w:t xml:space="preserve">'+wdXml(L[i])+'</w:t>'; }
   return out;
 }
+// Word peut découper un repère {{id}} en plusieurs morceaux (runs) à l'enregistrement : on les recolle
+function wdHealTokens(xml){
+  return xml.replace(/<w:p[ >][\s\S]*?<\/w:p>/g,function(p){
+    if(p.indexOf('{')<0)return p;
+    var re=/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>/g,m,parts=[],text='';
+    while((m=re.exec(p))){parts.push({s:m.index,e:m.index+m[0].length,txt:m[1],at:text.length});text+=m[1];}
+    if(text.indexOf('{{')<0)return p;
+    var tre=/\{\{\w+\}\}/g,t,touched=false;
+    while((t=tre.exec(text))){
+      var a=t.index,b=a+t[0].length,first=-1,last=-1;
+      for(var i=0;i<parts.length;i++){var ps=parts[i].at,pe=ps+parts[i].txt.length;
+        if(pe>a&&ps<b){if(first<0)first=i;last=i;}}
+      if(first<0||first===last)continue;
+      for(var j=first;j<=last;j++){var q=parts[j],ps2=q.at,lo=Math.max(a,ps2)-ps2,hi=Math.min(b,ps2+q.txt.length)-ps2;
+        q.txt=(j===first)?q.txt.slice(0,lo)+t[0]+q.txt.slice(hi):q.txt.slice(0,lo)+q.txt.slice(hi);q.dirty=true;}
+      touched=true;
+    }
+    if(!touched)return p;
+    for(var k=parts.length-1;k>=0;k--){var q2=parts[k];
+      if(q2.dirty)p=p.slice(0,q2.s)+'<w:t xml:space="preserve">'+q2.txt+'</w:t>'+p.slice(q2.e);}
+    return p;
+  });
+}
+function wdLeftover(xml){return (xml.match(/\{\{/g)||[]).length;}
 function wdFillXml(xml,spec,D){
+  xml=wdHealTokens(xml);
   xml=wdExpandCodes(xml,D);
   // 1. repères occupant tout un <w:t> (multi-lignes possibles)
   xml=xml.replace(/<w:t(?:\s[^>]*)?>\{\{(\w+)\}\}<\/w:t>/g,function(m,id){
@@ -1733,13 +1758,15 @@ async function genWord(kind){
     const buf=await wdFetchTpl(spec.file);
     const zip=await JSZip.loadAsync(buf);
     const parts=Object.keys(zip.files).filter(function(n){return /^word\/(document|header\d*|footer\d*)\.xml$/.test(n);});
-    for(const n of parts){ const x=await zip.file(n).async('string'); zip.file(n,wdFillXml(x,spec,wdData())); }
+    let left=0;
+    for(const n of parts){ const x=await zip.file(n).async('string'); const y=wdFillXml(x,spec,wdData()); left+=wdLeftover(y); zip.file(n,y); }
     const blob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',compression:'DEFLATE'});
     const ref=String(wdData().ref||wdData().dossier||'dossier').replace(/[^A-Za-z0-9\-_]+/g,'_');
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=kind+'_'+ref+'.docx';
     document.body.appendChild(a); a.click();
     setTimeout(function(){URL.revokeObjectURL(a.href); a.remove();},2000);
-    wdSetMsg('\u2713 '+a.download+' téléchargé','ok');
+    if(left) wdSetMsg('\u26A0 '+a.download+' téléchargé, mais '+left+' repère(s) {{…}} n\u2019ont pas été remplacés : le modèle sur GitHub est-il bien celui de « modeles/ » ?','err');
+    else wdSetMsg('\u2713 '+a.download+' téléchargé','ok');
   }catch(e){ wdSetMsg('Échec : '+e.message,'err'); console.warn('Word',e); }
 }
 
