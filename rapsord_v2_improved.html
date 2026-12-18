@@ -2025,7 +2025,7 @@ window.addEventListener('message',function(e){
     const it=d.items||{};
     window.RD_IMGS=Object.keys(it).map(function(k){const o=it[k]||{};return {id:k,name:o.name||'',w:+o.w||1,h:+o.h||1,cap:o.cap||'',order:+o.order||0,data:o.data||''};})
       .filter(function(i){return i.data;}).sort(function(a,b){return a.order-b.order;});
-    _imgLoaded=true; imgStatus(window.RD_IMGS.length?'Images chargées depuis Firebase \u2713':'Aucune image enregistrée pour ce dossier.','ok'); imgRender();
+    _imgLoaded=true; imgStatus(window.RD_IMGS.length?'Images chargées depuis la base des données \u2713':'Aucune image enregistrée pour ce dossier.','ok'); imgRender();
   }else if(d.type==='rapsord_img_ack'){
     if(d.op==='load'){ imgStatus('Chargement impossible : '+(d.error||'erreur')+' \u2014 vérifiez les règles Firebase pour /rd0_images.','err'); return; }
     _imgPending=Math.max(0,_imgPending-1);
