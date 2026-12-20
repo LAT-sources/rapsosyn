@@ -2579,7 +2579,9 @@ function rdLoadJSON() {
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     try {
-      const reg = await navigator.serviceWorker.register('/sw.js');
+      const reg = await navigator.serviceWorker.register('/sw.js', {
+  updateViaCache: 'none'
+});
       console.log('[SW] Enregistré:', reg.scope);
 
       // Mise à jour disponible → notifier l'utilisateur
