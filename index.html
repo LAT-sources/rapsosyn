@@ -2022,45 +2022,6 @@ if (e.data.type === 'rapsord_typing') {
 }
 });
 
-/* ── RAPSORD : images du RD0 — enregistrées dans un nœud SÉPARÉ /rd0_images/<id> ─────────────────────────
-   Hors de /rd0 pour ne pas alourdir la synchro temps réel : une seule lecture à l'ouverture du dossier,
-   puis écritures image par image (ajout, intitulé, ordre, suppression). Aucun écouteur temps réel. */
-const RDIMG_MAX_ITEM = 450000;   // caractères base64 maximum par image (~330 Ko)
-window.addEventListener('message', function(e) {
-  const d = e.data;
-  if (!d || typeof d !== 'object' || (d.type !== 'rapsord_img_request' && d.type !== 'rapsord_img_save')) return;
-  const frame = document.getElementById('rapsordFrame');
-  if (!frame || e.source !== frame.contentWindow) return;                   // uniquement l'iframe RAPSORD
-  if (typeof db === 'undefined' || !db || String(d.canId) !== String(currentRapsordId)) return;
-  const reply = m => { try { e.source.postMessage(Object.assign({ canId: d.canId }, m), '*'); } catch (_) {} };
-  const base = db.ref('/rd0_images/' + d.canId);
-  if (d.type === 'rapsord_img_request') {
-    base.once('value').then(s => reply({ type: 'rapsord_img_data', items: s.val() || {} }))
-      .catch(err => reply({ type: 'rapsord_img_ack', ok: false, op: 'load', error: err.message }));
-    return;
-  }
-  const id = String(d.id || '').replace(/[^A-Za-z0-9_-]/g, '');
-  const ack = (ok, error) => reply({ type: 'rapsord_img_ack', ok: ok, op: d.op, id: id, error: error });
-  const cv = (typeof canevas !== 'undefined') ? canevas.find(x => String(x.id) === String(d.canId)) : null;
-  if (cv && cv.archived) { ack(false, 'Dossier archivé : lecture seule.'); return; }
-  const done = p => p.then(() => ack(true)).catch(err => ack(false, err.message));
-  const it = d.item;
-  if (d.op === 'set' && id && it && typeof it.data === 'string' && /^data:image\/jpeg;base64,/.test(it.data) && it.data.length <= RDIMG_MAX_ITEM) {
-    done(base.child(id).set({ name: String(it.name || '').slice(0, 120), w: +it.w || 0, h: +it.h || 0,
-      cap: String(it.cap || '').slice(0, 300), order: +it.order || 0, data: it.data }));
-  } else if (d.op === 'cap' && id) {
-    done(base.child(id + '/cap').set(String(d.cap || '').slice(0, 300)));
-  } else if (d.op === 'order' && d.orders && typeof d.orders === 'object') {
-    const up = {};
-    Object.keys(d.orders).forEach(k => { const kk = k.replace(/[^A-Za-z0-9_-]/g, ''); if (kk) up[kk + '/order'] = +d.orders[k] || 0; });
-    done(base.update(up));
-  } else if (d.op === 'remove' && id) {
-    done(base.child(id).remove());
-  } else {
-    ack(false, 'Opération refusée (image trop lourde ou invalide).');
-  }
-});
-
 /* MOT DE PASSE OUBLIÉ */
 function openForgotPwd() {
   const emailField = document.getElementById('forgotEmail');
@@ -2579,9 +2540,7 @@ function rdLoadJSON() {
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     try {
-      const reg = await navigator.serviceWorker.register('/sw.js', {
-  updateViaCache: 'none'
-});
+      const reg = await navigator.serviceWorker.register('/sw.js');
       console.log('[SW] Enregistré:', reg.scope);
 
       // Mise à jour disponible → notifier l'utilisateur
