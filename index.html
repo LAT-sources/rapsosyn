@@ -2169,8 +2169,8 @@ function postAction(action) {
 /* ═══════════════════════════════════════════════════
    RAPSORD VIEWER — calqué exactement sur SYN
    ═══════════════════════════════════════════════════ */
+// Source principale : raw.githubusercontent (~5 min de cache). jsDelivr @main (~12 h de cache) ne sert que de secours.
 const RAPSORD_URL = 'https://cdn.jsdelivr.net/gh/LAT-sources/rapsosyn@main/rapsord_v2_improved.html';
-// Secours si jsDelivr échoue (raw.githubusercontent : ~5 min de cache)
 const RAPSORD_URL_ALT = 'https://raw.githubusercontent.com/LAT-sources/rapsosyn/main/rapsord_v2_improved.html';
 let currentRapsordId = null;
 let _rdFromSyn       = false;
@@ -2431,10 +2431,19 @@ async function openRapsord(id, e) {
 
   let templateHTML;
   try {
-    let res;
-    try { res = await fetch(RAPSORD_URL, { cache: 'no-store' }); if (!res.ok) throw new Error('HTTP ' + res.status); }
-    catch(e1) { res = await fetch(RAPSORD_URL_ALT + '?ts=' + Date.now(), { cache: 'no-store' }); if (!res.ok) throw new Error('HTTP ' + res.status); }
-    templateHTML = await res.text();
+    // Sources essayées dans l'ordre ; une réponse est refusée si ce n'est pas le modèle RAPSORD
+    const _srcs = [RAPSORD_URL_ALT + '?ts=' + Date.now(), RAPSORD_URL];
+    let _last = null;
+    for (const u of _srcs) {
+      try {
+        const r = await fetch(u, { cache: 'no-store' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const t = await r.text();
+        if (t.includes('<!-- RAPSO_META -->') && !t.includes('id="scLogin"')) { templateHTML = t; break; }
+        throw new Error('contenu inattendu');
+      } catch(e) { _last = e; }
+    }
+    if (!templateHTML) throw _last || new Error('introuvable');
   } catch(err) {
     try {
       const proxy = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(RAPSORD_URL + '?ts=' + Date.now());
