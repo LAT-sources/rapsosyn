@@ -2168,7 +2168,8 @@ function postAction(action) {
 /* ═══════════════════════════════════════════════════
    RAPSORD VIEWER — calqué exactement sur SYN
    ═══════════════════════════════════════════════════ */
-const RAPSORD_URL = 'https://cdn.jsdelivr.net/gh/LAT-sources/rapsosyn@main/rapsord_v2_improved.html';
+// raw.githubusercontent : ~5 min de cache (jsDelivr @main garde ~12 h)
+const RAPSORD_URL = 'https://raw.githubusercontent.com/LAT-sources/rapsosyn/main/rapsord_v2_improved.html';
 let currentRapsordId = null;
 let _rdFromSyn       = false;
 let _rdListener      = null;
@@ -2428,7 +2429,7 @@ async function openRapsord(id, e) {
 
   let templateHTML;
   try {
-    const res = await fetch(RAPSORD_URL, { cache: 'no-store' });
+    const res = await fetch(RAPSORD_URL + '?ts=' + Date.now(), { cache: 'no-store' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     templateHTML = await res.text();
   } catch(err) {
@@ -2579,7 +2580,10 @@ function rdLoadJSON() {
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     try {
-      const reg = await navigator.serviceWorker.register('/sw.js');
+      const reg = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+      // Vérifie souvent si un nouveau sw.js existe
+      setInterval(() => reg.update().catch(()=>{}), 30*60*1000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(()=>{}); });
       console.log('[SW] Enregistré:', reg.scope);
 
       // Mise à jour disponible → notifier l'utilisateur
