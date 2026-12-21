@@ -2462,7 +2462,7 @@ async function openRapsord(id, e) {
     'window.RAPSORD_USER='     + JSON.stringify(u),
   ].join(';') + ';';
   const meta = '<' + tag + '>' + inject + '</' + tag + '>';
-  templateHTML = templateHTML.replace('<!-- RAPSO_META -->', meta);
+  templateHTML = templateHTML.replace('<!-- RAPSO_META -->', () => meta);   // fonction : évite l'interprétation de $' $& $` présents dans les données
 
   // ✅ Injection du script de détection de frappe
 // ✅ Injection du script de détection de frappe
@@ -2506,7 +2506,7 @@ const typingScript = `
 <\/script>`;
 
 // Insérer le script juste avant la fermeture de </body>
-templateHTML = templateHTML.replace('</body>', typingScript + '</body>');
+{ const _i = templateHTML.lastIndexOf('</body>'); templateHTML = _i < 0 ? templateHTML + typingScript : templateHTML.slice(0, _i) + typingScript + templateHTML.slice(_i); }
 
   const blob = new Blob([templateHTML], { type: 'text/html;charset=utf-8' });
   const frame = document.getElementById('rapsordFrame');
