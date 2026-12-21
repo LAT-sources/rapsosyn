@@ -2168,8 +2168,9 @@ function postAction(action) {
 /* ═══════════════════════════════════════════════════
    RAPSORD VIEWER — calqué exactement sur SYN
    ═══════════════════════════════════════════════════ */
-// raw.githubusercontent : ~5 min de cache (jsDelivr @main garde ~12 h)
-const RAPSORD_URL = 'https://raw.githubusercontent.com/LAT-sources/rapsosyn/main/rapsord_v2_improved.html';
+const RAPSORD_URL = 'https://cdn.jsdelivr.net/gh/LAT-sources/rapsosyn@main/rapsord_v2_improved.html';
+// Secours si jsDelivr échoue (raw.githubusercontent : ~5 min de cache)
+const RAPSORD_URL_ALT = 'https://raw.githubusercontent.com/LAT-sources/rapsosyn/main/rapsord_v2_improved.html';
 let currentRapsordId = null;
 let _rdFromSyn       = false;
 let _rdListener      = null;
@@ -2429,8 +2430,9 @@ async function openRapsord(id, e) {
 
   let templateHTML;
   try {
-    const res = await fetch(RAPSORD_URL + '?ts=' + Date.now(), { cache: 'no-store' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
+    let res;
+    try { res = await fetch(RAPSORD_URL, { cache: 'no-store' }); if (!res.ok) throw new Error('HTTP ' + res.status); }
+    catch(e1) { res = await fetch(RAPSORD_URL_ALT + '?ts=' + Date.now(), { cache: 'no-store' }); if (!res.ok) throw new Error('HTTP ' + res.status); }
     templateHTML = await res.text();
   } catch(err) {
     try {
