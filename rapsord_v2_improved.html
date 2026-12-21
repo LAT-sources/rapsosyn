@@ -1071,15 +1071,15 @@ if(window.parent && window.parent !== window){
 </div>
 
 <div class="panel" id="panel-img">
-  <div class="ptitle">Images — Vues du projet (RD0)</div>
+  <div class="ptitle">Images — Téléversements</div>
   <div class="card">
     <div class="ctitle">Images insérées dans le Word du RD0</div>
-    <div class="hint" style="margin-bottom:12px">Mise en page dans le Word : un tableau à la suite du descriptif — ligne vide, image, intitulé, ligne vide, image, intitulé… Les images sont réduites et enregistrées sur Firebase avec le dossier (hors synchro temps réel : « ↻ Recharger » pour voir les ajouts d\'un collègue).</div>
+    <div class="hint" style="margin-bottom:12px">Les images sont réduites et enregistrées sur la base avec le dossier (hors synchro temps réel : « ↻ Recharger » pour voir les ajouts en cours).</div>
     <div class="fg"><div class="f"><label>Titre de la section</label><input type="text" id="img_title" placeholder="PLAN D'ENSEMBLE" oninput="save()"></div></div>
     <div style="margin:14px 0 6px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <button type="button" id="img-add" class="cp-btn cp-prim" onclick="document.getElementById('img-file').click()">+ Ajouter des images</button>
       <input type="file" id="img-file" accept="image/*" multiple style="display:none" onchange="imgAdd(this.files)">
-      <button type="button" id="img-reload" class="cp-btn" onclick="imgRequest(true)">\u21bb Recharger</button>
+      <button type="button" id="img-reload" class="cp-btn" onclick="imgRequest(true)">↻ Recharger</button>
       <span class="hint" id="img-info"></span>
     </div>
     <div class="hint" id="img-status" style="min-height:18px;font-weight:600"></div>
@@ -2050,12 +2050,12 @@ window.addEventListener('message',function(e){
     const it=d.items||{};
     window.RD_IMGS=Object.keys(it).map(function(k){const o=it[k]||{};return {id:k,name:o.name||'',w:+o.w||1,h:+o.h||1,cap:o.cap||'',order:+o.order||0,data:o.data||''};})
       .filter(function(i){return i.data;}).sort(function(a,b){return a.order-b.order;});
-    _imgLoaded=true; imgStatus(window.RD_IMGS.length?'Images chargées depuis Firebase \u2713':'Aucune image enregistrée pour ce dossier.','ok'); imgRender();
+    _imgLoaded=true; imgStatus(window.RD_IMGS.length?'Images chargées depuis la base \u2713':'Aucune image enregistrée pour ce dossier.','ok'); imgRender();
   }else if(d.type==='rapsord_img_ack'){
-    if(d.op==='load'){ imgStatus('Chargement impossible : '+(d.error||'erreur')+' \u2014 vérifiez les règles Firebase pour /rd0_images.','err'); return; }
+    if(d.op==='load'){ imgStatus('Chargement impossible : '+(d.error||'erreur')+' \u2014 vérifiez les règles sur la base pour /rd0_images.','err'); return; }
     _imgPending=Math.max(0,_imgPending-1);
     if(!d.ok){ _imgErr=d.error||'erreur'; imgStatus('Échec de l\u2019enregistrement : '+_imgErr+' (règles Firebase pour /rd0_images ?)','err'); }
-    else if(_imgPending===0&&!_imgErr) imgStatus('Enregistré sur Firebase \u2713','ok');
+    else if(_imgPending===0&&!_imgErr) imgStatus('Enregistré sur la base \u2713','ok');
   }
 });
 function imgRequest(force){
@@ -2064,7 +2064,7 @@ function imgRequest(force){
   _imgTries++; imgStatus('Chargement des images\u2026'); imgPost({type:'rapsord_img_request'}); imgRender();
   setTimeout(function(){
     if(_imgLoaded)return;
-    if(_imgTries<4) imgRequest(); else imgStatus('Chargement impossible (pas de réponse) \u2014 vérifiez la connexion et les règles Firebase pour /rd0_images.','err');
+    if(_imgTries<4) imgRequest(); else imgStatus('Chargement impossible (pas de réponse) \u2014 vérifiez la connexion et les règles sur la base pour /rd0_images.','err');
   },6000);
 }
 function imgInit(){
