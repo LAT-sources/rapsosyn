@@ -1711,6 +1711,7 @@ async function openSynthese(id) {
     const response = await fetch('canevas_temp.html?ts=' + Date.now(), { cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } });
     templateHTML = await response.text();
   } catch(err) { toast('Impossible de charger le template canevas_temp.html','r'); return; }
+  if (templateHTML.includes('id="scLogin"')) { toast('canevas_temp.html introuvable sur le site (la page d\'accueil a été renvoyée à la place)','r'); return; }
   const synthData = (c.synthData && (c.synthData.v2 || c.synthData.v1)) ? c.synthData : { v2: [], v1: [] };
   const affaireValue = c.nomimp || c.nom || '';
   const metaScript = `<script>
@@ -2445,6 +2446,8 @@ async function openRapsord(id, e) {
       return;
     }
   }
+
+  if (templateHTML.includes('id="scLogin"')) { toast('RAPSORD introuvable : la page d\'accueil a été renvoyée à la place','r'); return; }
 
   let rdData = {};
   try { const snap = await db.ref('/rd0/' + id).once('value'); rdData = snap.val() || {}; }
