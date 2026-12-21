@@ -1,117 +1,116 @@
 /* ═══════════════════════════════════════════════════════════
-   RAPSOSYN – Service Worker
-   Cache offline + Background Sync
+   RAPSOSYN – Service Worker (v2)
+   - Pages et fichiers locaux : réseau d'abord (toujours à jour), cache en secours hors-ligne
+   - RAPSORD (GitHub / jsDelivr / proxy) : jamais mis en cache ici
+   - Bibliothèques CDN versionnées : cache d'abord
    ═══════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'rapsosyn-v1';
+const CACHE_NAME = 'rapsosyn-v2';   // changer ce nom force le nettoyage de tous les anciens caches
 const SYNC_TAG   = 'rapsosyn-sync';
 
-// Fichiers à mettre en cache pour le mode hors-ligne
-const CACHE_FILES = [
-  '/',
-  '/index.html',
-  '/canevas_temp.html',
-  '/manifest.json',
-  // Polices Google (si elles ont été chargées une première fois)
+const LOCAL_FILES = ['/', '/index.html', '/canevas_temp.html', '/manifest.json'];
+const CDN_FILES = [
   'https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap',
-  // Firebase SDK
   'https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js',
   'https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js',
   'https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js',
-  // ExcelJS
   'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'
 ];
 
-/* ── Installation : mise en cache initiale ── */
+// Sources qui doivent toujours venir du réseau (contenu modifié sur GitHub)
+function isNetworkOnly(url) {
+  return url.hostname === 'raw.githubusercontent.com' ||
+         url.hostname === 'api.allorigins.win' ||
+         (url.hostname === 'cdn.jsdelivr.net' && url.pathname.startsWith('/gh/'));
+}
+
+// Clé de cache sans paramètres (?ts=…) pour ne pas empiler des copies
+function cacheKey(url) { return url.origin + url.pathname; }
+
+/* ── Installation ── */
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => {
-      // Cache les fichiers locaux en priorité, les CDN en best-effort
-      return cache.addAll(['/', '/index.html', '/canevas_temp.html', '/manifest.json'])
-        .then(() => {
-          // CDN en best-effort (pas bloquant)
-          const cdnFiles = CACHE_FILES.filter(f => f.startsWith('http'));
-          return Promise.allSettled(cdnFiles.map(url =>
-            cache.add(url).catch(() => {}) // silencieux si CDN indisponible
-          ));
-        });
+    caches.open(CACHE_NAME).then(async cache => {
+      await Promise.allSettled(LOCAL_FILES.map(u => cache.add(new Request(u, { cache: 'reload' }))));
+      await Promise.allSettled(CDN_FILES.map(u => cache.add(u)));
     }).then(() => self.skipWaiting())
   );
 });
 
-/* ── Activation : nettoyage des anciens caches ── */
+/* ── Activation : suppression des anciens caches ── */
 self.addEventListener('activate', event => {
   event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
-/* ── Fetch : Cache-first pour les assets, Network-first pour les données ── */
+/* ── Fetch ── */
 self.addEventListener('fetch', event => {
-  const url = new URL(event.request.url);
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
 
-  // Ne pas intercepter les requêtes Firebase (temps réel)
+  // Temps réel Firebase / auth : on ne touche à rien
   if (url.hostname.includes('firebasedatabase.app') ||
-      url.hostname.includes('googleapis.com') && url.pathname.includes('/identitytoolkit')) {
-    return;
-  }
+      (url.hostname.includes('googleapis.com') && url.pathname.includes('/identitytoolkit'))) return;
 
-  // Network-first pour les pages HTML (toujours fraîches si possible)
-  if (event.request.mode === 'navigate' ||
-      event.request.headers.get('accept')?.includes('text/html')) {
+  // RAPSORD & co : réseau uniquement (jamais de copie périmée)
+  if (isNetworkOnly(url)) return;
+
+  // Fichiers du site : réseau d'abord (en contournant le cache HTTP), cache en secours
+  if (url.origin === self.location.origin) {
     event.respondWith(
-      fetch(event.request)
-        .then(response => {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
-          return response;
+      fetch(req, { cache: 'no-store' })
+        .then(res => {
+          if (res && res.status === 200 && res.type === 'basic') {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then(c => c.put(cacheKey(url), copy));
+          }
+          return res;
         })
-        .catch(() => caches.match(event.request).then(r => r || caches.match('/index.html')))
+        .catch(async () => {
+          const hit = await caches.match(cacheKey(url));
+          if (hit) return hit;
+          if (req.mode === 'navigate') return caches.match('/index.html');
+          return Response.error();
+        })
     );
     return;
   }
 
-  // Cache-first pour les autres ressources (JS, CSS, fonts)
+  // Bibliothèques externes (URL versionnées) : cache d'abord
   event.respondWith(
-    caches.match(event.request).then(cached => {
+    caches.match(req).then(cached => {
       if (cached) return cached;
-      return fetch(event.request).then(response => {
-        if (response && response.status === 200) {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+      return fetch(req).then(res => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then(c => c.put(req, copy));
         }
-        return response;
-      }).catch(() => cached);
+        return res;
+      });
     })
   );
 });
 
-/* ── Background Sync : déclenché au retour de connexion ── */
+/* ── Background Sync ── */
 self.addEventListener('sync', event => {
-  if (event.tag === SYNC_TAG) {
-    event.waitUntil(notifyClientsToSync());
-  }
+  if (event.tag === SYNC_TAG) event.waitUntil(notifyClientsToSync());
 });
 
 async function notifyClientsToSync() {
   const clients = await self.clients.matchAll({ type: 'window' });
-  clients.forEach(client => {
-    client.postMessage({ type: 'sw_sync_trigger' });
-  });
+  clients.forEach(c => c.postMessage({ type: 'sw_sync_trigger' }));
 }
 
-/* ── Message handler : communication avec les pages ── */
+/* ── Messages depuis les pages ── */
 self.addEventListener('message', event => {
-  if (event.data?.type === 'sw_skip_waiting') {
-    self.skipWaiting();
-  }
-  if (event.data?.type === 'sw_cache_canevas') {
-    // Mettre en cache une URL de canevas dynamique
-    const url = event.data.url;
-    if (url) {
-      caches.open(CACHE_NAME).then(cache => cache.add(url).catch(() => {}));
-    }
+  const t = event.data && event.data.type;
+  if (t === 'sw_skip_waiting') self.skipWaiting();
+  if (t === 'sw_clear_cache') {
+    event.waitUntil(caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k)))).then(() =>
+      event.source && event.source.postMessage({ type: 'sw_cache_cleared' })));
   }
 });
