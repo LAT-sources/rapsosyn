@@ -518,7 +518,7 @@ textarea.ml{min-height:40px;resize:vertical;overflow:hidden}
   <div class="actions-dropdown">
     <button class="tb-btn" id="rdMenuBtn" onclick="toggleRdMenu()">☰ MENU ▾</button>
     <div class="actions-menu" id="rdActionMenu">
-      <button onclick="forceSave();closeRdMenu()">☁ Enregistrer Firebase</button>
+      <button onclick="forceSave();closeRdMenu()">☁ Enregistrer sur la base</button>
       <button onclick="importJSON();closeRdMenu()">⤒ Charger JSON local</button>
       <button onclick="exportJSON();closeRdMenu()">⤓ JSON local</button>
       <button onclick="openWordChooser();closeRdMenu()">📄 Télécharger Word</button>
@@ -1071,9 +1071,9 @@ if(window.parent && window.parent !== window){
 </div>
 
 <div class="panel" id="panel-img">
-  <div class="ptitle">Images — Téléversements</div>
+  <div class="ptitle">Images — Vues du projet (RD0)</div>
   <div class="card">
-    <div class="ctitle">Images insérées dans le Word du RD0</div>
+    <div class="ctitle">Images — Téléversements</div>
     <div class="hint" style="margin-bottom:12px">Les images sont réduites et enregistrées sur la base avec le dossier (hors synchro temps réel : « ↻ Recharger » pour voir les ajouts en cours).</div>
     <div class="fg"><div class="f"><label>Titre de la section</label><input type="text" id="img_title" placeholder="PLAN D'ENSEMBLE" oninput="save()"></div></div>
     <div style="margin:14px 0 6px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
@@ -2480,7 +2480,7 @@ function rdApplyPending() {
   applyData();
   const btn = document.getElementById('rd-sync-btn');
   if(btn) { btn.style.display='none'; btn.classList.remove('sync-pending'); }
-  rdShowNotif('saved', '✅', 'Données synchronisées avec Firebase');
+  rdShowNotif('saved', '✅', 'Données synchronisées avec la base');
   setSyncStatus('saved', 'Synchronisé ✓');
   _dirty = false;
 }
