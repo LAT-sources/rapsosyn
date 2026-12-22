@@ -1823,10 +1823,11 @@ function importJSON(){
 function applyData(){
   FIELDS.forEach(id=>{const el=document.getElementById(id);if(el&&D[id]!==undefined)el.value=D[id];});
   restoreControls();
-  monthFix(); verInit(); injectSig(); syncLinks(); collect(); autoGrowAll();
+  monthFix(); verInit(); injectSig(); syncLinks();
   const cb=document.getElementById('codes-body');
   if(cb){cb.innerHTML='';codeRows=0;if(D.codes&&D.codes.length)D.codes.forEach(row=>addCode(row));else{addCode();addCode();}}
   rebuildPC();
+  collect(); autoGrowAll();   // après la reconstruction du tableau des codes (sinon D.codes serait écrasé)
   updDash();
   setHint('Dossier chargé ✓');
 }
